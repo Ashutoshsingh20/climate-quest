@@ -76,12 +76,12 @@ function App() {
   
   const [totalPoints, setTotalPoints] = useState(() => {
     const saved = localStorage.getItem('climateQuestPoints')
-    return saved ? parseInt(saved) : 0
+    return saved ? Number.parseInt(saved, 10) : 0
   })
 
   const [streak, setStreak] = useState(() => {
     const saved = localStorage.getItem('climateQuestStreak')
-    return saved ? parseInt(saved) : 0
+    return saved ? Number.parseInt(saved, 10) : 0
   })
 
   useEffect(() => {
@@ -97,22 +97,32 @@ function App() {
   }, [streak])
 
   const toggleChallenge = (id: number) => {
-    setChallenges(prev => prev.map(challenge => {
-      if (challenge.id === id) {
-        const newCompleted = !challenge.completed
-        if (newCompleted) {
-          setTotalPoints(points => points + challenge.points)
-          const completedToday = challenges.filter(c => c.completed).length
-          if (completedToday === 0) {
-            setStreak(s => s + 1)
-          }
-        } else {
-          setTotalPoints(points => points - challenge.points)
+    setChallenges((prev) => {
+      let shouldIncrementStreak = false
+
+      const nextChallenges = prev.map((challenge) => {
+        if (challenge.id !== id) {
+          return challenge
         }
+
+        const newCompleted = !challenge.completed
+
+        if (newCompleted) {
+          setTotalPoints((points) => points + challenge.points)
+          shouldIncrementStreak = prev.every((item) => !item.completed)
+        } else {
+          setTotalPoints((points) => points - challenge.points)
+        }
+
         return { ...challenge, completed: newCompleted }
+      })
+
+      if (shouldIncrementStreak) {
+        setStreak((currentStreak) => currentStreak + 1)
       }
-      return challenge
-    }))
+
+      return nextChallenges
+    })
   }
 
   const getCategoryIcon = (category: Challenge['category']) => {
